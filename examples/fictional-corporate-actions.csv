@@ -1,0 +1,5 @@
+year,revenue,net_profit,cfo,capex,assets,equity,debt,cash,shares,source,share_adjustment_factor,share_adjustment_factor_source
+2023,1000,100,120,50,900,500,250,80,10,Synthetic FY23,,
+2024,1100,100,100,55,1000,550,270,90,20,Synthetic FY24,2,Synthetic two-for-one split note
+2025,1200,100,55,65,1100,560,320,70,24,Synthetic FY25,1,Synthetic confirmation of no split or bonus
+2026,1250,120,40,80,1200,590,390,50,24,Synthetic FY26,1,Synthetic confirmation of no split or bonus

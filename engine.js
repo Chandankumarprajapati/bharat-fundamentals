@@ -4,7 +4,7 @@
   else root.Fundamentals = api;
 })(globalThis, function() {
   "use strict";
-  const numeric = ["revenue","ebit","net_profit","cfo","capex","assets","equity","debt","cash","current_assets","current_liabilities","shares","fcff"];
+  const numeric = ["revenue","ebit","net_profit","cfo","capex","assets","equity","debt","cash","current_assets","current_liabilities","shares","fcff","share_adjustment_factor"];
   const sourceFields = numeric.map(k=>k+"_source");
   const fields = ["year",...numeric,"source",...sourceFields];
   function parseCSV(input) {
@@ -43,6 +43,7 @@
         if(out[k]!==null&&out[k]<0)throw Error(year+": "+k+" cannot be negative");
       }
       if(out.shares===0)throw Error(year+": shares must be positive");
+      if(out.share_adjustment_factor!==null && out.share_adjustment_factor<=0)throw Error(year+": share_adjustment_factor must be positive");
       return out;
     }).sort((a,b)=>a.year-b.year);
   }
@@ -53,6 +54,10 @@
     rows=validate(rows);
     return rows.map((r,i)=>{
       const p=rows[i-1]?.year===r.year-1?rows[i-1]:null;
+      const p2=p&&rows[i-2]?.year===r.year-2?rows[i-2]:null;
+      const verifiedFactor=r.share_adjustment_factor!==null&&r.share_adjustment_factor_source!=="";
+      const priorAdjusted=p&&p.shares!==null&&verifiedFactor?p.shares*r.share_adjustment_factor:null;
+      const completeThree=p&&p2&&[r,p,p2].every(x=>x.net_profit!==null&&x.cfo!==null);
       const m={
         revenue_growth:p?ratio(diff(r.revenue,p.revenue),p.revenue):null,
         ebit_margin:ratio(r.ebit,r.revenue),net_margin:ratio(r.net_profit,r.revenue),
@@ -61,14 +66,27 @@
         debt_equity:ratio(r.debt,r.equity),current_ratio:ratio(r.current_assets,r.current_liabilities),
         cash_conversion:ratio(r.cfo,r.net_profit),free_cash_flow:diff(r.cfo,r.capex),
         eps:ratio(r.net_profit,r.shares),net_debt:diff(r.debt,r.cash),
-        dilution:p?ratio(diff(r.shares,p.shares),p.shares):null
+        dilution:p?ratio(diff(r.shares,p.shares),p.shares):null,
+        adjusted_share_change:ratio(diff(r.shares,priorAdjusted),priorAdjusted),
+        adjusted_prior_shares:priorAdjusted,
+        debt_growth:p?ratio(diff(r.debt,p.debt),p.debt):null,
+        accrual_proxy:p?ratio(diff(r.net_profit,r.cfo),avg(r.assets,p.assets)):null,
+        cash_conversion_3yr:completeThree?ratio(r.cfo+p.cfo+p2.cfo,r.net_profit+p.net_profit+p2.net_profit):null,
+        margin_change:p?diff(ratio(r.ebit,r.revenue),ratio(p.ebit,p.revenue)):null
       };
       const flags=[];
       if(r.net_profit>0&&r.cfo!==null&&r.cfo<0)flags.push("Positive profit but negative operating cash flow");
       if(m.debt_equity!==null&&m.debt_equity>2)flags.push("Debt/equity exceeds 2x");
       if(r.equity!==null&&r.equity<=0)flags.push("Non-positive equity");
       if(m.current_ratio!==null&&m.current_ratio<1)flags.push("Current ratio below 1");
-      if(m.dilution!==null&&m.dilution>.05)flags.push("Share count increased by more than 5% (check splits and issues)");
+      if(m.adjusted_share_change!==null&&m.adjusted_share_change>.05)flags.push("Corporate-action-adjusted share count increased by more than 5% (review share issuance)");
+      else if(m.adjusted_share_change===null&&m.dilution!==null&&m.dilution>.05)flags.push("Share count increased by more than 5% (check splits and issues; adjusted change unavailable)");
+      if(r.share_adjustment_factor!==null&&!verifiedFactor)flags.push("Corporate-action multiplier has no specific source; adjusted share change unavailable");
+      if(m.accrual_proxy!==null&&m.accrual_proxy>.10)flags.push("Profit less operating cash flow exceeds 10% of average assets");
+      if(m.cash_conversion_3yr!==null&&m.cash_conversion_3yr<.8)flags.push("Three-year operating cash flow / aggregate profit below 0.8x");
+      if(m.margin_change!==null&&m.margin_change<-.05)flags.push("EBIT margin declined by more than 5 percentage points");
+      if(p&&m.free_cash_flow!==null&&m.free_cash_flow<0&&p.cfo!==null&&p.capex!==null&&p.cfo-p.capex<0)flags.push("CFO less capex negative for two consecutive years");
+      if(p&&r.debt!==null&&p.debt!==null&&r.cash!==null&&p.cash!==null&&r.debt>p.debt&&r.cash<p.cash)flags.push("Debt increased while cash declined");
       if(!r.source && numeric.some(k=>r[k]!==null&&!r[k+"_source"]))flags.push("One or more reported inputs have no source reference");
       return {...r,...m,flags};
     });
@@ -103,11 +121,32 @@
       catch(e){return {name,assumptions,result:null,error:e.message};}
     });
   }
+  const governanceTopics=[
+    ["ownership","Promoter ownership, pledging and encumbrances"],
+    ["audit","Auditor opinions, qualifications and changes"],
+    ["related","Related-party transactions and conflicts"],
+    ["allocation","Capital allocation and stated guidance"],
+    ["board","Board independence, committees and remuneration"],
+    ["disclosures","Regulatory disclosures and contingent liabilities"]
+  ];
+  const governanceStatuses=["Not reviewed","Reviewed – no concern noted","Concern to investigate","Not applicable"];
+  function validateGovernance(rows){
+    if(!Array.isArray(rows))throw Error("Missing governance review");
+    const names=Object.fromEntries(governanceTopics);const seen=new Set();
+    return rows.map(r=>{
+      const topic=String(r.topic??"");const status=String(r.status??"");
+      if(!Object.hasOwn(names,topic)||seen.has(topic)||!governanceStatuses.includes(status))throw Error("Invalid or duplicate governance item");
+      seen.add(topic);
+      const source=String(r.source??"").trim(),note=String(r.note??"").trim();
+      if(status!=="Not reviewed"&&(!source||!note))throw Error(names[topic]+": add a source reference and review note before marking reviewed");
+      return {topic:names[topic],status,source,note};
+    });
+  }
   function csv(rows,columns){
     const escape=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
     // Prevent formula execution when spreadsheets open untrusted text fields.
     const safe=v=>typeof v==="string"&&/^[\s]*[=+@\-\t\r]/.test(v)?"'"+v:v;
     return [columns.map(escape).join(","),...rows.map(r=>columns.map(k=>escape(safe(Array.isArray(r[k])?r[k].join("; "):r[k]))).join(","))].join("\r\n");
   }
-  return {fields,numeric,sourceFields,parseCSV,validate,analyze,dcf,chartGeometry,compareScenarios,csv};
+  return {fields,numeric,sourceFields,parseCSV,validate,analyze,dcf,chartGeometry,compareScenarios,governanceTopics,governanceStatuses,validateGovernance,csv};
 });

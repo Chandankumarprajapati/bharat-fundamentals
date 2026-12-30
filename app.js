@@ -1,9 +1,9 @@
 "use strict";
 const F=globalThis.Fundamentals,$=id=>document.getElementById(id);
 const sample="year,revenue,ebit,net_profit,cfo,capex,assets,equity,debt,cash,current_assets,current_liabilities,shares,fcff,source\n2023,1000,160,100,130,50,900,500,260,80,350,210,50,75,Synthetic example FY23\n2024,1160,190,120,155,58,1010,570,270,100,390,230,50,92,Synthetic example FY24\n2025,1350,230,145,180,65,1200,670,290,120,440,250,52,110,Synthetic example FY25\n2026,1520,270,170,210,80,1360,790,300,145,500,270,52,130,Synthetic example FY26";
-const metrics=[["revenue","Revenue","number"],["net_profit","Net profit","number"],["ebit","EBIT","number"],["cfo","Operating cash flow","number"],["capex","Capital expenditure","number"],["assets","Total assets","number"],["equity","Equity","number"],["debt","Debt","number"],["cash","Cash","number"],["current_assets","Current assets","number"],["current_liabilities","Current liabilities","number"],["shares","Shares outstanding (Cr)","number"],["fcff","FCFF (input)","number"],["revenue_growth","Revenue growth","%"],["ebit_margin","EBIT margin","%"],["net_margin","Net margin","%"],["roe","ROE (avg equity)","%"],["roa","ROA (avg assets)","%"],["debt_equity","Debt / equity","x"],["current_ratio","Current ratio","x"],["cash_conversion","CFO / net profit","x"],["free_cash_flow","CFO less capex","number"],["eps","EPS proxy (₹)","number"],["net_debt","Net debt","number"],["dilution","Share count change","%"],["source","Source","text"]];
+const metrics=[["revenue","Revenue","number"],["net_profit","Net profit","number"],["ebit","EBIT","number"],["cfo","Operating cash flow","number"],["capex","Capital expenditure","number"],["assets","Total assets","number"],["equity","Equity","number"],["debt","Debt","number"],["cash","Cash","number"],["current_assets","Current assets","number"],["current_liabilities","Current liabilities","number"],["shares","Shares outstanding (Cr)","number"],["fcff","FCFF (input)","number"],["revenue_growth","Revenue growth","%"],["ebit_margin","EBIT margin","%"],["net_margin","Net margin","%"],["roe","ROE (avg equity)","%"],["roa","ROA (avg assets)","%"],["debt_equity","Debt / equity","x"],["current_ratio","Current ratio","x"],["cash_conversion","CFO / net profit","x"],["free_cash_flow","CFO less capex","number"],["eps","EPS proxy (₹)","number"],["net_debt","Net debt","number"],["dilution","Raw share count change","%"],["share_adjustment_factor","Verified split / bonus factor","x"],["adjusted_prior_shares","Adjusted prior shares (Cr)","number"],["adjusted_share_change","Adjusted share count change","%"],["debt_growth","Debt growth","%"],["accrual_proxy","(Profit − CFO) / avg assets","%"],["cash_conversion_3yr","3-year CFO / net profit","x"],["margin_change","EBIT margin change (pp)","pp"],["source","Source","text"]];
 let data=[];
-const fmt=(v,t="number")=>v===null||v===undefined?"—":t==="text"?v:new Intl.NumberFormat("en-IN",{maximumFractionDigits:2,minimumFractionDigits:t==="number"?0:1}).format(t==="%"?v*100:v)+(t==="%"?"%":t==="x"?"x":"");
+const fmt=(v,t="number")=>v===null||v===undefined?"—":t==="text"?v:new Intl.NumberFormat("en-IN",{maximumFractionDigits:2,minimumFractionDigits:t==="number"?0:1}).format((t==="%"||t==="pp")?v*100:v)+(t==="%"?"%":t==="pp"?" pp":t==="x"?"x":"");
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function fillTable(table,heads,rows){table.replaceChildren();const th=el("thead"),hr=el("tr");heads.forEach(x=>hr.append(el("th",x)));th.append(hr);table.append(th);const b=el("tbody");for(const vals of rows){const r=el("tr");vals.forEach((x,i)=>r.append(el(i?"td":"th",x)));b.append(r)}table.append(b)}
 function draw(){
@@ -33,7 +33,7 @@ function draw(){
  for(const k of ["fcff","debt","cash","shares"])$(k).value=latest[k]??"";
  calculate();calculateScenarios();
 }
-function load(csv,status){data=F.analyze(F.parseCSV(csv));$("data-status").textContent=status;$("message").textContent="";draw()}
+function load(csv,status){const next=F.analyze(F.parseCSV(csv));data=next;$("data-status").textContent=status;$("message").textContent="";draw();resetGovernance();}
 function calculate(){
  const v=$("valuation");v.replaceChildren();$("sensitivity").replaceChildren();
  try{
@@ -67,6 +67,27 @@ function invalidateScenarios(){scenarioResults=[];$("scenario-results").replaceC
 $("scenario-form").onsubmit=e=>{e.preventDefault();calculateScenarios()};
 $("scenario-form").oninput=invalidateScenarios;
 $("scenario-export").onclick=()=>download("valuation-scenarios.csv",F.csv(scenarioResults.map(({name,assumptions:a,result:r,error})=>({company:$("company").value,scenario:name,...Object.fromEntries(Object.entries(a).map(([k,v])=>[k,Number.isFinite(v)?v:null])),enterprise:r?.enterprise,equity:r?.equity,value_per_share:r?.perShare,terminal_weight:r?.terminalWeight,status:error??"Calculated"})),["company","scenario","fcff","years","debt","cash","shares","growth","discount","terminal","enterprise","equity","value_per_share","terminal_weight","status"]));
+const governanceRows=[];
+for(const [key,name] of F.governanceTopics){
+ const card=el("div",undefined,"governance-item"),title=el("h3",name),statusLabel=el("label","Status"),status=el("select"),sourceLabel=el("label","Source reference"),source=el("input"),noteLabel=el("label","Review note"),note=el("textarea");
+ status.setAttribute("aria-label",name+" status");source.setAttribute("aria-label",name+" source");note.setAttribute("aria-label",name+" review note");
+ for(const label of F.governanceStatuses){const option=el("option",label);option.value=label;status.append(option);}
+ source.placeholder="Report page, filing or URL";note.placeholder="Document what was checked and why";note.rows=2;
+ statusLabel.append(status);sourceLabel.append(source);noteLabel.append(note);card.append(title,statusLabel,sourceLabel,noteLabel);$("governance-items").append(card);governanceRows.push({key,status,source,note});
+}
+function resetGovernance(){
+ for(const r of governanceRows){r.status.value=F.governanceStatuses[0];r.source.value="";r.note.value="";}
+ $("governance-period").value="FY"+data.at(-1)?.year;$("governance-message").textContent="";
+}
+$("governance-form").onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const period=$("governance-period").value.trim();if(!period)throw Error("Specify a review period.");
+  const reviewed=F.validateGovernance(governanceRows.map(r=>({topic:r.key,status:r.status.value,source:r.source.value,note:r.note.value})));
+  download("governance-review.csv",F.csv(reviewed.map(r=>({company:$("company").value,period,...r})),["company","period","topic","status","source","note"]));
+  $("governance-message").textContent="Governance review CSV prepared. Retain it with your research files.";
+ }catch(e){$("governance-message").textContent=e.message;}
+};
 function download(name,text){const a=el("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $("sample").onclick=()=>{$("company").value="Fictional Industries";load(sample,"Fictional sample data")};
 $("import").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>2_000_000)throw Error("CSV must be under 2 MB");load(await file.text(),"Imported · verify sources");$("company").value=file.name.replace(/\.csv$/i,"")}catch(err){$("message").textContent=err.message+"; previous data retained."}finally{e.target.value=""}};
