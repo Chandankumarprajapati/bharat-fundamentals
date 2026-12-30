@@ -1,0 +1,43 @@
+name: Publish v0.5.0 preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v0.5.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Chandankumarprajapati/bharat-fundamentals' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test tests/*.test.js
+      - run: python -m pip install -r requirements-pdf.txt
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the fixed preview tag if absent
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.5.0 >/dev/null 2>&1; then
+            echo 'v0.5.0 release already exists; leaving it unchanged.'
+            exit 0
+          fi
+          gh release create v0.5.0 --target "$GITHUB_SHA" --prerelease \
+            --title "v0.5.0 — Private market data and company research" \
+            --notes "Preview release: optional local NSE/BSE snapshots, statement retrieval, shareholding, corporate actions, daily charts, screening, valuation comparison, and Windows quick start. Public demo remains offline. Live access requires a personal eligible token; full corporate announcements are manual and live responses have not been verified with credentials. All automated tests must pass before publication."
