@@ -17,6 +17,8 @@ jobs:
       - run: node --check market.js
       - run: node --check research.js
       - run: node --check research_engine.js
+      - run: node --check analytics.js
+      - run: node --check analytics_engine.js
 
   pdf-review:
     runs-on: ubuntu-latest

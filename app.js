@@ -31,7 +31,7 @@ function draw(){
  fillTable($("sources"),["Year","Metric","Value","Source / page"],sourceRows);
  $("sources-empty").hidden=sourceRows.length>0;
  for(const k of ["fcff","debt","cash","shares"])$(k).value=latest[k]??"";
- calculate();calculateScenarios();
+ calculate();calculateScenarios();window.dispatchEvent(new CustomEvent('bharat-financial-chart',{detail:data}));
 }
 function load(csv,status){const next=F.analyze(F.parseCSV(csv));data=next;$("data-status").textContent=status;$("message").textContent="";draw();resetGovernance();window.dispatchEvent(new Event('bharat-dataset-changed'));}
 function calculate(){

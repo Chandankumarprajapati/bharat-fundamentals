@@ -24,4 +24,9 @@ Use only fictional inputs. Record browser/version, date, deployment revision, vi
 | Screener | Enter two verified ISINs with chosen thresholds | Distinct results, missing data explicit |
 | DCF comparison | Attempt comparison with fictional sample | Blocked; real data and explicit identity confirmation required |
 
+| Technical CSV | Import 20+ distinct daily close rows, toggle averages | SMA20 available at 20 closes; longer averages unavailable until sufficient history |
+| Portfolio offline | Add two fictional holdings, one with manual price | Total cost covers both; marked value and P/L cover only priced holding |
+| Workspace restore | Export JSON, clear, then import | Manual holdings and watchlist restored without saved provider quotes |
+| Financial trends | Load fictional sample and import missing-data example | Profitability and financing charts render gaps for missing inputs |
+
 Desktop and mobile browser runs remain to be documented separately. Private provider tests require your own valid token; never publish actual data in test evidence. Report defects in GitHub issues with fictional reproductions.
