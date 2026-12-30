@@ -1,0 +1,10 @@
+const test=require("node:test");const assert=require("node:assert/strict");const F=require("../engine.js");
+const row={year:2025,revenue:100,ebit:20,net_profit:10,cfo:15,capex:4,assets:100,equity:50,debt:25,cash:5,current_assets:20,current_liabilities:10,shares:5,fcff:8,source:"Example"};
+test("ratios use correct units",()=>{const r=F.analyze([row])[0];assert.equal(r.eps,2);assert.equal(r.ebit_margin,.2);assert.equal(r.free_cash_flow,11);assert.equal(r.roe,null);});
+test("prior-year average and dilution",()=>{let r=F.analyze([{...row,year:2024,equity:30,shares:4},row])[1];assert.equal(r.roe,.25);assert.equal(r.dilution,.25);assert.ok(r.flags.some(x=>x.includes("Share count")));});
+test("missing values are not zero",()=>{let r=F.parseCSV("year,revenue,cfo,capex\n2025,100,,4");assert.equal(F.analyze(r)[0].free_cash_flow,null);});
+test("invalid inputs rejected",()=>{assert.throws(()=>F.validate([row,row]));assert.throws(()=>F.validate([{...row,shares:0}]));assert.throws(()=>F.parseCSV("year,revenue\n2025,no"));});
+test("CSV escaped quotes and formula-safe text",()=>{let r=F.parseCSV('year,source\n2025,"Report, page ""12"""');assert.equal(r[0].source,'Report, page "12"');assert.ok(F.csv([{source:"=SUM(1,2)"}],["source"]).includes("'=SUM"));});
+test("DCF constant perpetuity",()=>{let d=F.dcf({fcff:10,growth:0,discount:.1,terminal:0,years:5,debt:20,cash:5,shares:5});assert.ok(Math.abs(d.enterprise-100)<1e-9);assert.ok(Math.abs(d.perShare-17)<1e-9);});
+test("DCF rejects terminal growth >= discount",()=>assert.throws(()=>F.dcf({fcff:10,growth:.1,discount:.1,terminal:.1,years:5,debt:0,cash:0,shares:5})));
+test("gap years do not imply annual growth",()=>assert.equal(F.analyze([{...row,year:2023},row])[1].revenue_growth,null));

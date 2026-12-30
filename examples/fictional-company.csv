@@ -1,0 +1,5 @@
+year,revenue,ebit,net_profit,cfo,capex,assets,equity,debt,cash,current_assets,current_liabilities,shares,fcff,source
+2023,1000,160,100,130,50,900,500,260,80,350,210,50,75,Synthetic example FY23
+2024,1160,190,120,155,58,1010,570,270,100,390,230,50,92,Synthetic example FY24
+2025,1350,230,145,180,65,1200,670,290,120,440,250,52,110,Synthetic example FY25
+2026,1520,270,170,210,80,1360,790,300,145,500,270,52,130,Synthetic example FY26

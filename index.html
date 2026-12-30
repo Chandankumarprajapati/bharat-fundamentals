@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bharat Fundamentals | Equity research workspace</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><span class="logo">BF</span><div><strong>Bharat Fundamentals</strong><small>Open-source equity research toolkit</small></div></div><div class="header-actions"><button id="sample">Load sample</button><label class="button primary" for="import">Import CSV</label><input id="import" type="file" accept=".csv,text/csv" hidden></div></header>
+<main>
+<div class="intro"><div><p class="eyebrow">RESEARCH WORKSPACE</p><h1>Financial overview</h1><p>Compare reported financials, investigate risks and model valuation assumptions.</p></div><span id="data-status" class="status">Fictional sample data</span></div>
+<div class="panel settings"><label>Company name<input id="company" value="Fictional Industries"></label><label>Units<select disabled><option>₹ crore / crore shares</option></select></label><div><button id="template">CSV template</button><button id="export">Export analysis</button><button id="print">Print / PDF</button></div></div>
+<p id="message" role="status"></p>
+<section id="cards" class="cards" aria-label="Latest financial highlights"></section>
+<div class="columns">
+<section class="panel"><h2>Revenue and profit</h2><p class="sub">₹ crore · financial year ending</p><div id="chart" class="chart"></div><div class="legend"><span><i></i> Revenue</span><span><i class="profit"></i> Net profit</span></div></section>
+<section class="panel"><h2>Review checklist</h2><p class="sub">Screening signals, not evidence of wrongdoing.</p><ul id="flags"></ul><details><summary>Manual management research</summary><ul><li>Promoter pledging, ownership and dilution</li><li>Auditor resignations or qualifications</li><li>Related-party transactions</li><li>Capital allocation and guidance vs actuals</li></ul></details></section></div>
+<section class="panel"><div class="section-head"><div><h2>Financial history</h2><p class="sub">Missing values display as —. Source references are provided by the importer.</p></div></div><div class="scroll"><table id="history"><thead></thead><tbody></tbody></table></div></section>
+<section class="panel"><div class="section-head"><div><h2>Discounted cash flow</h2><p class="sub">FCFF model · Illustrative assumptions, not a target price.</p></div></div><div class="dcf-layout"><form id="dcf-form"><div class="inputs"><label>Base FCFF (₹ Cr)<input id="fcff" type="number" step="any" required></label><label>Growth (%)<input id="growth" type="number" value="10" step="any" required></label><label>WACC (%)<input id="discount" type="number" value="12" step="any" required></label><label>Terminal growth (%)<input id="terminal" type="number" value="4" step="any" required></label><label>Forecast years<input id="years" type="number" min="1" max="20" value="5" required></label><label>Debt (₹ Cr)<input id="debt" type="number" step="any" required></label><label>Cash (₹ Cr)<input id="cash" type="number" step="any" required></label><label>Shares (Cr)<input id="shares" type="number" step="any" required></label></div><button class="primary" type="submit">Calculate valuation</button></form><div id="valuation" aria-live="polite" class="valuation"></div></div><h3>Per-share sensitivity (₹)</h3><p class="sub">Varies WACC and terminal growth; all other assumptions held constant.</p><div class="scroll"><table id="sensitivity"></table></div></section>
+<footer>Research only. No live prices or investment recommendations. Not suitable for banks or insurers without model changes. Verify every input against original filings.</footer></main>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>
