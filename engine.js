@@ -4,8 +4,9 @@
   else root.Fundamentals = api;
 })(globalThis, function() {
   "use strict";
-  const fields = ["year","revenue","ebit","net_profit","cfo","capex","assets","equity","debt","cash","current_assets","current_liabilities","shares","fcff","source"];
-  const numeric = fields.slice(1,-1);
+  const numeric = ["revenue","ebit","net_profit","cfo","capex","assets","equity","debt","cash","current_assets","current_liabilities","shares","fcff"];
+  const sourceFields = numeric.map(k=>k+"_source");
+  const fields = ["year",...numeric,"source",...sourceFields];
   function parseCSV(input) {
     const rows=[]; let row=[], cell="", quoted=false;
     const str=input.replace(/^\uFEFF/,"");
@@ -33,6 +34,7 @@
     return rows.map(row=>{
       const year=Number(row.year);if(!Number.isInteger(year)||year<1900||year>2200||seen.has(year))throw Error("Invalid or duplicate fiscal year");
       seen.add(year);const out={year,source:String(row.source??"").trim()};
+      for(const k of sourceFields)out[k]=String(row[k]??"").trim();
       for(const k of numeric){
         const v=row[k];out[k]=v===undefined||v===null||String(v).trim()===""?null:Number(v);
         if(out[k]!==null&&!Number.isFinite(out[k]))throw Error(year+": invalid "+k);
@@ -67,7 +69,7 @@
       if(r.equity!==null&&r.equity<=0)flags.push("Non-positive equity");
       if(m.current_ratio!==null&&m.current_ratio<1)flags.push("Current ratio below 1");
       if(m.dilution!==null&&m.dilution>.05)flags.push("Share count increased by more than 5% (check splits and issues)");
-      if(!r.source)flags.push("Missing financial source reference");
+      if(!r.source && numeric.some(k=>r[k]!==null&&!r[k+"_source"]))flags.push("One or more reported inputs have no source reference");
       return {...r,...m,flags};
     });
   }
@@ -84,11 +86,28 @@
     if(!Number.isFinite(perShare))throw Error("Assumptions produce an unrepresentable value");
     return {forecast,enterprise,equity,perShare,pvTerminal,terminalWeight:pvTerminal/enterprise};
   }
+  // Signed bar geometry. Scale positive and negative values about a shared zero.
+  function chartGeometry(rows){
+    const values=rows.flatMap(r=>[r.revenue,r.net_profit]).filter(v=>typeof v==="number"&&Number.isFinite(v));
+    const high=Math.max(0,...values),low=Math.min(0,...values);
+    // A zero-only data set keeps the zero line visible.
+    const span=high-low||1,zero=high/span*100;
+    const bar=v=>v==null?{missing:true,top:zero,height:0}:
+      {missing:false,top:(high-Math.max(v,0))/span*100,height:Math.abs(v)/span*100};
+    return {zero,high,low,groups:rows.map(r=>({year:r.year,revenue:bar(r.revenue),net_profit:bar(r.net_profit)}))};
+  }
+  function compareScenarios(shared,scenarios){
+    return scenarios.map(({name,growth,discount,terminal})=>{
+      const assumptions={...shared,growth,discount,terminal};
+      try{return {name,assumptions,result:dcf(assumptions),error:null};}
+      catch(e){return {name,assumptions,result:null,error:e.message};}
+    });
+  }
   function csv(rows,columns){
     const escape=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
     // Prevent formula execution when spreadsheets open untrusted text fields.
     const safe=v=>typeof v==="string"&&/^[\s]*[=+@\-\t\r]/.test(v)?"'"+v:v;
     return [columns.map(escape).join(","),...rows.map(r=>columns.map(k=>escape(safe(Array.isArray(r[k])?r[k].join("; "):r[k]))).join(","))].join("\r\n");
   }
-  return {fields,numeric,parseCSV,validate,analyze,dcf,csv};
+  return {fields,numeric,sourceFields,parseCSV,validate,analyze,dcf,chartGeometry,compareScenarios,csv};
 });
