@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - Financial screening and governance
+
+- Optional sourced split/bonus/consolidation factors and separate raw vs adjusted share-count change.
+- Additional accrual, aggregate cash conversion, margin and financing screening.
+- Manual evidence-backed governance review and CSV export (no automated score).
+- Synthetic corporate-action sample and six additional engine tests.
+
 ## 0.3.0 - Reviewed annual-report evidence
 
 - Optional local PDF candidate scanner with one-based page and extracted-line references.
