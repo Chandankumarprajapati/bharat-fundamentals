@@ -7,6 +7,7 @@ import math
 import os
 import re
 import time
+import webbrowser
 from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -233,17 +234,38 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(exc.code, {"error": str(exc)})
 
 
+def choose_token(offline=False):
+    if offline:
+        return ""
+    token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
+    if token:
+        return token
+    return getpass.getpass("Private Upstox Analytics Token (Enter for offline mode): ").strip()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8770)
+    parser.add_argument("--offline", action="store_true", help="Do not access provider data, even if a token is configured.")
+    parser.add_argument("--open-browser", action="store_true", help="Open the private dashboard in your default browser.")
     args = parser.parse_args()
-    token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
-    if not token:
-        token = getpass.getpass("Private Upstox Analytics Token (Enter for offline mode): ").strip()
-    with HTTPServer(("127.0.0.1", args.port), Handler) as server:
+    if not 0 <= args.port <= 65535:
+        parser.error("Port must be between 0 and 65535.")
+    token = choose_token(args.offline)
+    try:
+        server = HTTPServer(("127.0.0.1", args.port), Handler)
+    except OSError:
+        parser.exit(1, "Cannot start local server. Try --port 8771 or close the existing server.\n")
+    with server:
         server.token = token
         server.last_request = -math.inf
-        print(f"Open http://127.0.0.1:{server.server_port}/ (Ctrl+C to stop).")
+        url = f"http://127.0.0.1:{server.server_port}/"
+        print(f"Open {url} (Ctrl+C to stop).", flush=True)
+        if args.open_browser:
+            try:
+                webbrowser.open(url)
+            except webbrowser.Error:
+                print("Browser could not open automatically. Use the address shown above.", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

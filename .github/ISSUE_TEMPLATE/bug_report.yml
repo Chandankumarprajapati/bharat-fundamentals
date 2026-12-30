@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem using fictional or redacted inputs
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Never include API tokens, account information, private financial data, or provider market data.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.5.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Operating mode
+      options:
+        - Public demo / offline
+        - Private local server
+        - PDF review CLI
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps (fictional inputs)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, browser and Python version (if applicable)

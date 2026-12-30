@@ -6,6 +6,8 @@ A lightweight, offline, open-source financial research dashboard for Indian list
 
 ## Quick start
 
+**Windows private dashboard:** download and extract the repository, then double-click `Start-Bharat.cmd` with Python 3.10+ installed. For local setup, other operating systems and troubleshooting, see the [quick-start guide](docs/quick-start.md).
+
 1. Download or clone this repository.
 2. Open `index.html` in a modern browser.
 3. Explore the explicitly fictional sample or download the CSV template.
