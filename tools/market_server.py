@@ -7,11 +7,11 @@ import math
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,8 @@ UPSTREAM = "https://api.upstox.com/v3/market-quote/quotes"
 KEY = re.compile(r"(?:NSE_EQ|BSE_EQ)\|IN[A-Z0-9]{10}", re.ASCII)
 STATIC = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
           "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
-          "/engine.js": ("engine.js", "text/javascript"), "/market.js": ("market.js", "text/javascript")}
+          "/engine.js": ("engine.js", "text/javascript"), "/market.js": ("market.js", "text/javascript"),
+          "/research.js": ("research.js", "text/javascript"), "/research_engine.js": ("research_engine.js", "text/javascript")}
 
 
 class MarketError(Exception):
@@ -101,15 +102,18 @@ def normalize(payload, keys, now=None):
     return {"provider": "Upstox", "retrieved_at": now.isoformat(), "quotes": result}
 
 
-def fetch_quotes(token, keys):
-    request = Request(UPSTREAM + "?" + urlencode({"instrument_key": ",".join(keys)}),
+def fetch_data(token, url):
+    request = Request(url,
                       headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
     try:
         with build_opener(NoRedirect()).open(request, timeout=10) as response:
             raw = response.read(2_000_001)
         if len(raw) > 2_000_000:
             raise MarketError(502, "Market provider response too large.")
-        return normalize(json.loads(raw), keys)
+        payload = json.loads(raw, parse_constant=lambda value: None, parse_float=lambda value: number(float(value)))
+        if not isinstance(payload, dict) or payload.get('status') != 'success' or 'data' not in payload:
+            raise MarketError(502, 'Unexpected provider response.')
+        return payload
     except HTTPError as exc:
         if exc.code in (401, 403):
             raise MarketError(401, "Provider rejected access. Check or renew your private Analytics Token.") from None
@@ -120,6 +124,55 @@ def fetch_quotes(token, keys):
         raise MarketError(502, "Market provider request failed.") from None
     except (URLError, OSError, ValueError):
         raise MarketError(502, "Market provider unavailable or returned invalid data.") from None
+
+
+def fetch_quotes(token, keys):
+    return normalize(fetch_data(token, UPSTREAM + "?" + urlencode({"instrument_key": ",".join(keys)})), keys)
+
+
+STATEMENTS = {"income-statement", "balance-sheet", "cash-flow"}
+RESEARCH = STATEMENTS | {"share-holdings", "corporate-actions", "key-ratios", "history"}
+
+
+def research_url(params, now=None):
+    if any(len(v) != 1 for v in params.values()):
+        raise MarketError(400, "Duplicate research parameters.")
+    p = {k: v[0] for k, v in params.items()}
+    isin, kind = p.get("isin", ""), p.get("kind", "")
+    if not re.fullmatch(r"IN[A-Z0-9]{10}", isin) or kind not in RESEARCH:
+        raise MarketError(400, "Invalid ISIN or research category.")
+    base = f"https://api.upstox.com/v2/fundamentals/{isin}/{kind}"
+    if kind in STATEMENTS:
+        if set(p) != {"isin", "kind", "basis"} or p["basis"] not in ("consolidated", "standalone"):
+            raise MarketError(400, "Select a statement basis.")
+        query = {"type": p["basis"], "fs": "true"}
+        if kind == "income-statement":
+            query["time_period"] = "yearly"
+        return base + "?" + urlencode(query)
+    if kind == "history":
+        if set(p) != {"isin", "kind", "exchange", "days"} or p["exchange"] not in ("NSE_EQ", "BSE_EQ") or p["days"] not in ("90", "365", "1095"):
+            raise MarketError(400, "Invalid historical exchange or duration.")
+        # Prior calendar day: never imply the current session's candle is final.
+        now = now or datetime.now(timezone(timedelta(hours=5, minutes=30)))
+        end = now.date() - timedelta(days=1)
+        start = end - timedelta(days=int(p["days"]) - 1)
+        key = quote(p["exchange"] + "|" + isin, safe="")
+        return f"https://api.upstox.com/v3/historical-candle/{key}/days/1/{end}/{start}"
+    if set(p) != {"isin", "kind"}:
+        raise MarketError(400, "Unexpected research parameters.")
+    return base
+
+
+def fetch_research(token, params):
+    url = research_url(params)
+    payload = fetch_data(token, url)
+    kind = params["kind"][0]
+    result = payload["data"]
+    expected = dict if kind in STATEMENTS or kind == "history" else list
+    if not isinstance(result, expected):
+        raise MarketError(502, "Unexpected research data format.")
+    return {"provider": "Upstox", "retrieved_at": datetime.now(timezone.utc).isoformat(),
+            "isin": params["isin"][0], "kind": kind, "data": result}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -148,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.path in STATIC:
             filename, media = STATIC[path.path]
             return self.reply(200, (ROOT / filename).read_bytes(), media)
-        if path.path not in ("/api/market/status", "/api/market/quotes"):
+        if path.path not in ("/api/market/status", "/api/market/quotes", "/api/research"):
             return self.reply(404, {"error": "Not found."})
         origin = self.headers.get("Origin")
         if (self.headers.get("X-Bharat-Local") != "1" or
@@ -161,6 +214,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(503, {"error": "No Analytics Token configured. Restart the local server."})
         try:
             params = parse_qs(path.query)
+            if path.path == "/api/research":
+                research_url(params)
+                now = time.monotonic()
+                if now - getattr(self.server, "last_research", -math.inf) < 0.5:
+                    raise MarketError(429, "Wait before requesting another research snapshot.")
+                self.server.last_research = now
+                return self.reply(200, fetch_research(self.server.token, params))
             if set(params) != {"keys"} or len(params["keys"]) != 1:
                 raise MarketError(400, "Provide exactly one keys parameter.")
             keys = validate_keys(params["keys"][0])

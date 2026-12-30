@@ -33,7 +33,7 @@ function draw(){
  for(const k of ["fcff","debt","cash","shares"])$(k).value=latest[k]??"";
  calculate();calculateScenarios();
 }
-function load(csv,status){const next=F.analyze(F.parseCSV(csv));data=next;$("data-status").textContent=status;$("message").textContent="";draw();resetGovernance();}
+function load(csv,status){const next=F.analyze(F.parseCSV(csv));data=next;$("data-status").textContent=status;$("message").textContent="";draw();resetGovernance();window.dispatchEvent(new Event('bharat-dataset-changed'));}
 function calculate(){
  const v=$("valuation");v.replaceChildren();$("sensitivity").replaceChildren();
  try{
