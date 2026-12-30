@@ -1,0 +1,5 @@
+metric,pdf_file,pdf_page,line,evidence,candidate_numbers,approved,year,basis,value,unit,review_note
+revenue,fictional-report.pdf,12,3,"Revenue from operations 1,200 1,000","1,200 | 1,000",yes,2026,consolidated,1200,INR_CR,"Fictional example; FY26 column and crore units confirmed"
+net_profit,fictional-report.pdf,12,9,"Profit after tax 170 145","170 | 145",yes,2026,consolidated,170,INR_CR,"Fictional example; FY26 confirmed"
+shares,fictional-report.pdf,31,5,Shares outstanding 520000000,520000000,yes,2026,consolidated,520000000,SHARES,"Fictional example; year-end outstanding shares in actual shares"
+debt,fictional-report.pdf,14,8,"Total borrowings 300 290","300 | 290",,2026,consolidated,,,Fictional unapproved candidate

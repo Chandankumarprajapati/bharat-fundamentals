@@ -12,7 +12,7 @@ A lightweight, offline, open-source financial research dashboard for Indian list
 4. Populate it using audited annual reports and upload it through **Import CSV**.
 5. Adjust DCF assumptions, export the financial analysis as CSV, or print the dashboard to PDF.
 
-All file processing occurs in your browser. The dashboard does not store or transmit inputs, and has no third-party dependencies.
+The dashboard processes inputs locally in your browser and does not store or transmit them. It has no third-party runtime dependencies. The optional local PDF evidence scanner uses Python and pypdf.
 
 ## Input schema
 
@@ -33,6 +33,37 @@ Use annual consolidated financials consistently (or standalone throughout), for 
 
 All columns except year may be omitted. See [fictional sample CSV](examples/fictional-company.csv) and [loss/missing values with metric references](examples/fictional-loss-with-sources.csv).
 
+## Annual report PDF → reviewed financial CSV
+
+The optional **local evidence scanner** locates candidate metric lines in text-based PDF reports and preserves their physical one-based PDF page numbers, extracted line numbers and original text. It does **not** automatically select a fiscal-year column, infer units, calculate FCFF or confirm that a figure is correct. Review is mandatory.
+
+1. Install Python 3.10+ and the optional dependency from the repository root:
+
+   ```sh
+   python -m pip install -r requirements-pdf.txt
+   ```
+
+2. Scan a PDF you are authorized to use (optionally limit to relevant statement pages):
+
+   ```sh
+   python -m tools.report_review scan annual-report.pdf candidates.csv --first-page 1 --last-page 20
+   ```
+
+   Omit the page flags to scan the entire report.
+
+3. Open `candidates.csv` in your preferred CSV editor. For each confirmed figure, verify the actual PDF and specify **approved=yes, year, basis, value, unit, review_note**. Leave unconfirmed lines unapproved. Do not mix companies, standalone/consolidated statements, or inconsistent fiscal-year columns. Copy only reviewed rows across different PDFs into one review CSV if you need multiple periods. Use plain decimals (no commas, currency symbols or parentheses). Negative profit is allowed; capex must be a positive outflow.
+4. Convert the reviewed file:
+
+   ```sh
+   python -m tools.report_review build candidates.csv financials.csv
+   ```
+
+5. Import `financials.csv` into the dashboard. Each value has an attached page/line, basis, original reviewed value/unit, evidence and review note.
+
+Supported units: monetary `INR_CR`, `INR_LAKH`, `INR_MILLION`, `INR_THOUSAND`, `INR`; shares `SHARES_CR`, `SHARES_LAKH`, `SHARES_MILLION`, `SHARES`. Output uses INR crore and crore shares. Duplicate approved metric/year pairs, missing evidence, mixed accounting bases, and invalid unit/value combinations are rejected. An existing output file is never overwritten.
+
+A fictional demonstration review file is in [examples/fictional-reviewed-candidates.csv](examples/fictional-reviewed-candidates.csv). The scanner works only on locally selectable text, not scanned images; PDF table extraction can jumble columns and the line number is an extraction-order index, not a printed report line. If a candidate is unreliable, leave it unapproved and verify the report manually. Formula-like untrusted text is escaped for safe CSV review.
+
 ## Methodology
 
 - YoY revenue growth = (current - previous) / previous. Missing or non-positive base: unavailable. Gaps in fiscal years are not treated as one-year changes.
@@ -49,19 +80,25 @@ All columns except year may be omitted. See [fictional sample CSV](examples/fict
 
 ## Development
 
-No package installation needed. With Node.js 20+ installed:
+For the dashboard, no package installation is needed. With Node.js 20+ installed:
 
 ```sh
 node --test tests/engine.test.js
 ```
 
-The calculation engine is in `engine.js`; browser UI in `app.js`, `index.html` and `style.css`. GitHub Actions runs the engine tests on pushes and pull requests.
+The calculation engine is in `engine.js`; browser UI in `app.js`, `index.html` and `style.css`. For local PDF tooling tests, install the optional requirements and run:
+
+```sh
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+GitHub Actions runs both engine and PDF scanner tests on pushes and pull requests.
 
 ## Limitations and roadmap
 
-This is an early-stage research aid, not a production investment service. It has no live market data, automated PDF extraction, or direct NSE/BSE integration. It does not assess management automatically, adjust for all corporate actions, or support financial institutions appropriately. The report is printable through the browser; CSV export is spreadsheet-compatible, not a native XLSX file. The sample is synthetic and does not represent a listed company.
+This is an early-stage research aid, not a production investment service. It has no live market data or direct NSE/BSE integration. The local scanner is an evidence-candidate finder, not a reliable automatic financial-statement parser or OCR service. It does not assess management automatically, adjust for all corporate actions, or support financial institutions appropriately. The report is printable through the browser; CSV export is spreadsheet-compatible, not a native XLSX file. The sample is synthetic and does not represent a listed company.
 
-Planned improvements: annual report extraction with human verification, corporate action handling, and expanded browser smoke tests. Source references are supplied manually and are not verified by the application.
+Planned improvements: enhanced statement table recognition, corporate action handling, and expanded browser smoke tests. Source references are supplied manually and are not verified by the application.
 
 ## Contributing
 
