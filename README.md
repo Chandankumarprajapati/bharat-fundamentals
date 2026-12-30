@@ -28,8 +28,10 @@ Use annual consolidated financials consistently (or standalone throughout), for 
 | shares | Period-end outstanding equity shares, crore |
 | fcff | User-calculated free cash flow to firm, crore |
 | source | Annual report, URL and page references (plain text) |
+| revenue_source, ebit_source, net_profit_source, etc. | Optional reference for each reported numeric input (append `_source` to its field name) |
 
-All columns except year may be omitted. See [fictional sample CSV](examples/fictional-company.csv).
+
+All columns except year may be omitted. See [fictional sample CSV](examples/fictional-company.csv) and [loss/missing values with metric references](examples/fictional-loss-with-sources.csv).
 
 ## Methodology
 
@@ -42,7 +44,8 @@ All columns except year may be omitted. See [fictional sample CSV](examples/fict
 - EPS proxy = net profit / period-end shares. Dilution indicator = YoY change in outstanding shares (splits, bonus shares and other actions can distort it).
 - FCFF is a separate user input, commonly calculated as EBIT × (1 − effective tax rate) + D&A − capex − change in operating net working capital. Verify non-recurring items.
 - DCF projects FCFF using constant forecast growth, discounts at WACC, applies a Gordon terminal value, and converts enterprise to equity value by subtracting debt and adding cash. Divide by shares for INR per share. Additional claims/assets (minority interests, non-operating investments, preferreds, leases) may need custom adjustments. The terminal growth rate must be below WACC.
-- The sensitivity table varies discount rate and terminal growth around the chosen assumptions. No recommendation or price target is generated.
+- The sensitivity table varies discount rate and terminal growth around the chosen assumptions. Bear, base and bull scenario comparisons share the FCFF, share count, capital structure and horizon from the DCF form, while allowing independent growth, WACC and terminal growth. Scenario CSV export includes assumptions as decimal rates, outputs and errors. No recommendation or price target is generated.
+- The revenue/profit chart uses a common signed scale and a visible zero baseline. Missing input is shown separately from zero.
 
 ## Development
 
@@ -56,9 +59,9 @@ The calculation engine is in `engine.js`; browser UI in `app.js`, `index.html` a
 
 ## Limitations and roadmap
 
-This is an early-stage research aid, not a production investment service. It has no live market data, automated PDF extraction, or direct NSE/BSE integration. It does not assess management automatically, adjust for all corporate actions, or support financial institutions appropriately. Negative net profit appears in the history table but not in the current non-negative bar chart. The report is printable through the browser; CSV export is spreadsheet-compatible, not a native XLSX file. The sample is synthetic and does not represent a listed company.
+This is an early-stage research aid, not a production investment service. It has no live market data, automated PDF extraction, or direct NSE/BSE integration. It does not assess management automatically, adjust for all corporate actions, or support financial institutions appropriately. The report is printable through the browser; CSV export is spreadsheet-compatible, not a native XLSX file. The sample is synthetic and does not represent a listed company.
 
-Planned improvements: signed bar chart, source reference per metric, scenario comparison, annual report extraction with human verification, corporate action handling, and accessible chart alternatives.
+Planned improvements: annual report extraction with human verification, corporate action handling, and expanded browser smoke tests. Source references are supplied manually and are not verified by the application.
 
 ## Contributing
 

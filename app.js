@@ -12,13 +12,26 @@ function draw(){
  for(const [label,v,t] of [["Revenue",latest.revenue,"number"],["Revenue growth",latest.revenue_growth,"%"],["Net margin",latest.net_margin,"%"],["Debt / equity",latest.debt_equity,"x"]]){
   const c=el("div",undefined,"metric");c.append(el("small",label),el("strong",fmt(v,t)),el("small","FY"+latest.year+(label==="Revenue"?" · ₹ Cr":"")));$("cards").append(c)
  }
- $("chart").replaceChildren();const max=Math.max(1,...data.flatMap(r=>[r.revenue??0,r.net_profit??0]));
- for(const r of data){const group=el("div",undefined,"bar-group"),bars=el("div",undefined,"bars");for(const k of ["revenue","net_profit"]){const b=el("div",undefined,"bar"+(k==="net_profit"?" profit":""));b.style.height=Math.max(0,(r[k]??0)/max*100)+"%";b.title=k+": "+fmt(r[k]);bars.append(b)}group.append(bars,el("small",r.year));$("chart").append(group)}
- if(data.some(r=>r.net_profit<0))$("chart").title="Negative profit not shown in bar chart; see financial history.";else $("chart").removeAttribute("title");
+ $("chart").replaceChildren();const geometry=F.chartGeometry(data);
+ for(const [i,r] of data.entries()){
+  const group=el("div",undefined,"bar-group"),bars=el("div",undefined,"bars");
+  const axis=el("div",undefined,"zero-line");axis.style.top=geometry.zero+"%";bars.append(axis);
+  for(const k of ["revenue","net_profit"]){
+   const g=geometry.groups[i][k],b=el("div",g.missing?"—":undefined,"bar"+(k==="net_profit"?" profit":"")+(g.missing?" missing":r[k]<0?" negative":"")+(r[k]===0?" zero-marker":""));
+   b.style.top=g.top+"%";b.style.height=g.height+"%";
+   b.setAttribute("role","img");b.setAttribute("aria-label","FY"+r.year+" "+(k==="net_profit"?"Net profit":"Revenue")+": "+(g.missing?"Missing":fmt(r[k])+" crore"));b.title=b.getAttribute("aria-label");bars.append(b)
+  }
+  group.append(bars,el("small",r.year));$("chart").append(group);
+ }
+ $("chart-range").textContent="Scale: ₹"+fmt(geometry.low)+" to ₹"+fmt(geometry.high)+" Cr · zero line shown · — = missing";
  const flags=$("flags");flags.replaceChildren();for(const r of data.slice().reverse())for(const flag of r.flags)flags.append(el("li","FY"+r.year+": "+flag));if(!flags.children.length)flags.append(el("li","No configured screening thresholds triggered. Verify the original financial statements."));
  fillTable($("history"),["Metric",...data.map(r=>"FY"+r.year)],metrics.map(([k,l,t])=>[l,...data.map(r=>fmt(r[k],t))]));
+ const sourceRows=[];
+ for(const r of data)for(const k of F.numeric){if(r[k+"_source"])sourceRows.push(["FY"+r.year,metrics.find(x=>x[0]===k)?.[1]??k,fmt(r[k]),r[k+"_source"]]);}
+ fillTable($("sources"),["Year","Metric","Value","Source / page"],sourceRows);
+ $("sources-empty").hidden=sourceRows.length>0;
  for(const k of ["fcff","debt","cash","shares"])$(k).value=latest[k]??"";
- calculate();
+ calculate();calculateScenarios();
 }
 function load(csv,status){data=F.analyze(F.parseCSV(csv));$("data-status").textContent=status;$("message").textContent="";draw()}
 function calculate(){
@@ -32,12 +45,34 @@ function calculate(){
  $("sensitivity").querySelector("tbody").rows[2].cells[3].className="mid";
  }catch(e){v.append(el("strong","Valuation unavailable"),el("p",e.message));}
 }
+const scenarios=[["bear","Bear",5,14,3],["base","Base",10,12,4],["bull","Bull",15,11,4]];
+let scenarioResults=[];
+const scenarioInputs=$("scenario-inputs");
+for(const [key,name,growth,discount,terminal] of scenarios){
+ const card=el("div",undefined,"scenario-input");card.append(el("h3",name));
+ for(const [k,label,val] of [["growth","Growth (%)",growth],["discount","WACC (%)",discount],["terminal","Terminal growth (%)",terminal]]){
+  const l=el("label",label),input=el("input");input.type="number";input.step="any";input.value=val;input.id=key+"-"+k;input.setAttribute("aria-label",name+" "+label);l.append(input);card.append(l);
+ }
+ scenarioInputs.append(card);
+}
+const readNumber=id=>$(id).value.trim()===""?NaN:Number($(id).value);
+function calculateScenarios(){
+ const shared=Object.fromEntries(["fcff","years","debt","cash","shares"].map(k=>[k,readNumber(k)]));
+ scenarioResults=F.compareScenarios(shared,scenarios.map(([key,name])=>({name,...Object.fromEntries(["growth","discount","terminal"].map(k=>[k,readNumber(key+"-"+k)/100]))})));
+ fillTable($("scenario-results"),["Scenario","Growth","WACC","Terminal growth","Value / share (₹)","Terminal share","Status"],scenarioResults.map(({name,assumptions:a,result:r,error})=>[name,fmt(Number.isFinite(a.growth)?a.growth:null,"%"),fmt(Number.isFinite(a.discount)?a.discount:null,"%"),fmt(Number.isFinite(a.terminal)?a.terminal:null,"%"),fmt(r?.perShare),fmt(r?.terminalWeight,"%"),error??"Calculated"]));
+ $("scenario-results").querySelectorAll("tbody tr").forEach((row,i)=>{if(scenarioResults[i].error)row.classList.add("scenario-error")});
+ $("scenario-export").disabled=false;
+}
+function invalidateScenarios(){scenarioResults=[];$("scenario-results").replaceChildren();$("scenario-export").disabled=true;}
+$("scenario-form").onsubmit=e=>{e.preventDefault();calculateScenarios()};
+$("scenario-form").oninput=invalidateScenarios;
+$("scenario-export").onclick=()=>download("valuation-scenarios.csv",F.csv(scenarioResults.map(({name,assumptions:a,result:r,error})=>({company:$("company").value,scenario:name,...Object.fromEntries(Object.entries(a).map(([k,v])=>[k,Number.isFinite(v)?v:null])),enterprise:r?.enterprise,equity:r?.equity,value_per_share:r?.perShare,terminal_weight:r?.terminalWeight,status:error??"Calculated"})),["company","scenario","fcff","years","debt","cash","shares","growth","discount","terminal","enterprise","equity","value_per_share","terminal_weight","status"]));
 function download(name,text){const a=el("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $("sample").onclick=()=>{$("company").value="Fictional Industries";load(sample,"Fictional sample data")};
 $("import").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>2_000_000)throw Error("CSV must be under 2 MB");load(await file.text(),"Imported · verify sources");$("company").value=file.name.replace(/\.csv$/i,"")}catch(err){$("message").textContent=err.message+"; previous data retained."}finally{e.target.value=""}};
-$("template").onclick=()=>download("financial-template.csv",F.fields.join(",")+"\r\n2026,,,,,,,,,,,,,,");
-$("export").onclick=()=>download("fundamental-analysis.csv",F.csv(data.map(r=>({...r,company:$("company").value})),["company","year",...metrics.map(m=>m[0]),"flags"]));
+$("template").onclick=()=>download("financial-template.csv",F.fields.join(",")+"\r\n2026"+",".repeat(F.fields.length-1));
+$("export").onclick=()=>download("fundamental-analysis.csv",F.csv(data.map(r=>({...r,company:$("company").value})),["company","year",...metrics.map(m=>m[0]),...F.sourceFields,"flags"]));
 $("print").onclick=()=>window.print();
-$("dcf-form").onsubmit=e=>{e.preventDefault();calculate()};
-$("dcf-form").oninput=()=>{$("valuation").replaceChildren(el("p","Assumptions changed. Calculate valuation to refresh."));$("sensitivity").replaceChildren()};
+$("dcf-form").onsubmit=e=>{e.preventDefault();calculate();calculateScenarios()};
+$("dcf-form").oninput=()=>{$("valuation").replaceChildren(el("p","Assumptions changed. Calculate valuation to refresh."));$("sensitivity").replaceChildren();invalidateScenarios()};
 load(sample,"Fictional sample data");
