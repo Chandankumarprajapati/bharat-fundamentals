@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased - Expanded company research
+## 0.5.0 - Private market data and company research
+
+- Windows quick-start launcher, optional automatic browser opening, explicit offline mode and setup/troubleshooting guide.
+- Structured issue templates and additional local server integration tests.
 
 - Private annual statement retrieval with partial source-referenced review CSV, shareholding, corporate actions and ratios.
 - Daily historical charts, user-selected screening and explicitly confirmed DCF vs market snapshot comparison.
 - Official filing links and manual announcement log; no unauthorized public exchange data distribution.
-
-## Unreleased - Optional market snapshots
 
 - Private NSE/BSE equity quote snapshots from Upstox using a personal Analytics Token.
 - ISIN-based comparison, optional 5-second polling, explicit trade and response timestamps and missing/older quote indicators.

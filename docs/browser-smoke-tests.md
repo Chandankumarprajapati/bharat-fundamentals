@@ -17,4 +17,11 @@ Use only fictional inputs. Record browser/version, date, deployment revision, vi
 | Print | Open print preview | Data, source and scenario tables fit or can be printed landscape |
 | Responsive | Use narrow viewport (360–400 px) | Inputs stack; tables scroll horizontally; no page-level clipping |
 
-Desktop and mobile browser runs remain to be documented separately. Report defects in GitHub issues with fictional reproductions.
+| Local offline launch | Start with --offline --open-browser | Dashboard opens; no token prompt or provider requests; market controls unavailable |
+| Private quotes | With own authorized token, query verified NSE/BSE ISIN | Provider snapshot, exchange, last trade and retrieval times shown or explicit error |
+| Research | Retrieve each supported dataset privately | Statement basis/units, ownership period, corporate actions, ratios, historical date range displayed |
+| Disclosure log | Enter fictional title and official exchange link; export | Session-only log and source CSV; invalid domains rejected |
+| Screener | Enter two verified ISINs with chosen thresholds | Distinct results, missing data explicit |
+| DCF comparison | Attempt comparison with fictional sample | Blocked; real data and explicit identity confirmation required |
+
+Desktop and mobile browser runs remain to be documented separately. Private provider tests require your own valid token; never publish actual data in test evidence. Report defects in GitHub issues with fictional reproductions.

@@ -4,6 +4,8 @@ Bharat Fundamentals is free and open source. The public GitHub Pages demo is off
 
 ## Setup (Windows, macOS, Linux)
 
+See the [quick-start guide](quick-start.md) for the Windows double-click launcher, optional browser opening and explicit offline mode.
+
 1. Download or clone the repository and install Python 3.10+. No third-party Python packages are needed for market quotes.
 2. If eligible, sign into your own Upstox account and use Developer Apps → Analytics to generate a read-only Analytics Token. Upstox documents that this token is free, valid for one year and supports Market Quote APIs without a static IP. See [official instructions](https://upstox.com/developer/api-documentation/analytics-token/). Account availability and provider terms apply.
 3. From the repository directory, run:
