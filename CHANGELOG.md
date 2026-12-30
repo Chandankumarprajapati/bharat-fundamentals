@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Optional market snapshots
+
+- Private NSE/BSE equity quote snapshots from Upstox using a personal Analytics Token.
+- ISIN-based comparison, optional 5-second polling, explicit trade and response timestamps and missing/older quote indicators.
+- Local-only bridge, free offline public demo, setup documentation and automated mock tests.
+
 ## 0.4.0 - Financial screening and governance
 
 - Optional sourced split/bonus/consolidation factors and separate raw vs adjusted share-count change.
