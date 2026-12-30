@@ -11,3 +11,5 @@ The optional Python PDF scanner reads local files using pypdf. Keep Python and p
 No guarantee of security or suitability for production is made.
 
 The optional market bridge binds to loopback only, validates Host and same-origin requests, serves allowlisted files, has no CORS, rejects upstream redirects, and uses a read-only private token from the process environment or hidden prompt. Never paste a token into the dashboard, chat, GitHub, issue reports, or source code. Do not expose the local server to a network or redistribute quotes. Revoke any leaked token through the provider.
+
+The research API adds fixed allowlisted provider routes and validates ISIN, statement basis, history interval and exchange. Provider data is private and not redistributed; the public demo only includes user-supplied or fictional data. Announcement links and notes are stored in session and exported on request.

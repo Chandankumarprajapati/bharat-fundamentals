@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Expanded company research
+
+- Private annual statement retrieval with partial source-referenced review CSV, shareholding, corporate actions and ratios.
+- Daily historical charts, user-selected screening and explicitly confirmed DCF vs market snapshot comparison.
+- Official filing links and manual announcement log; no unauthorized public exchange data distribution.
+
 ## Unreleased - Optional market snapshots
 
 - Private NSE/BSE equity quote snapshots from Upstox using a personal Analytics Token.

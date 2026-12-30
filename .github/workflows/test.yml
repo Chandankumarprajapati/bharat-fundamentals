@@ -10,11 +10,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/engine.test.js
+      - run: node --test tests/*.test.js
 
       - run: node --check app.js
       - run: node --check engine.js
       - run: node --check market.js
+      - run: node --check research.js
+      - run: node --check research_engine.js
 
   pdf-review:
     runs-on: ubuntu-latest

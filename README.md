@@ -18,6 +18,10 @@ The dashboard processes inputs locally in your browser and does not store or tra
 
 The free public demo continues to work without a broker account. To obtain market snapshots privately on your computer, follow the [live market data setup](docs/live-market-data.md). Each eligible user supplies their own free read-only Upstox Analytics Token. The local dashboard supports comparing NSE and BSE quotes by ISIN, with a five-second polling option and explicit trade timestamps; no public redistribution or token sharing.
 
+## Company research tools
+
+Optional private financial statements, shareholding, corporate actions, ratios, historical daily closing prices, user-selected stock screening and DCF price comparison. See [company research guide](docs/company-research.md). The official disclosure log works offline with manual entries.
+
 ## Input schema
 
 Use annual consolidated financials consistently (or standalone throughout), for comparable fiscal years. Monetary figures are INR crore; shares are crore shares. Leave missing figures blank; never use zero for an unknown figure. Capex is a positive cash outflow. Use actual outstanding share count at year-end, adjusted for corporate actions where appropriate. The EPS proxy is not statutory basic EPS (which uses weighted-average shares).
