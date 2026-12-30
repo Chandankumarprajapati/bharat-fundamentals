@@ -2,6 +2,8 @@
 
 A lightweight, offline, open-source financial research dashboard for Indian listed non-financial companies. Import annual financial statements, compare fundamentals and explore a transparent FCFF discounted cash flow model. No API key, account, subscription or server is required.
 
+**[Try the live demo](https://chandankumarprajapati.github.io/bharat-fundamentals/)** — no installation required. All calculations and CSV processing happen locally in your browser.
+
 ## Quick start
 
 1. Download or clone this repository.
