@@ -58,7 +58,7 @@
         const s=await request(kind,id,kind==="history"?{exchange:$("research-exchange").value,days:$("research-days").value}:{});
         if(kind==="history"){
           const rows=R.candles(s.data);if(!rows.length)throw Error("No valid daily candles returned.");
-          graph(rows);render(table,["Date","Open","High","Low","Close","Volume"],rows.slice(-30).reverse().map(r=>[r.date,r.open,r.high,r.low,r.close,r.volume]));
+          graph(rows);window.dispatchEvent(new CustomEvent("bharat-history",{detail:{rows,source:id+" · "+$("research-exchange").value+" · Upstox history retrieved "+stamp(s.retrieved_at)+" IST"}}));render(table,["Date","Open","High","Low","Close","Volume"],rows.slice(-30).reverse().map(r=>[r.date,r.open,r.high,r.low,r.close,r.volume]));
         }else if(kind==="share-holdings")render(table,["Holder category","Reporting period","Holding (%)"],R.holdings(s.data));
         else if(kind==="corporate-actions")render(table,["Action","Effective date","Amount","Ratio","Announcement / event details"],R.actions(s.data));
         else if(kind==="key-ratios")render(table,["Ratio","Company","Sector"],s.data.map(r=>[r.name,r.company_value,r.sector_value]));

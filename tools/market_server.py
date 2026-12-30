@@ -21,7 +21,8 @@ KEY = re.compile(r"(?:NSE_EQ|BSE_EQ)\|IN[A-Z0-9]{10}", re.ASCII)
 STATIC = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
           "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
           "/engine.js": ("engine.js", "text/javascript"), "/market.js": ("market.js", "text/javascript"),
-          "/research.js": ("research.js", "text/javascript"), "/research_engine.js": ("research_engine.js", "text/javascript")}
+          "/research.js": ("research.js", "text/javascript"), "/research_engine.js": ("research_engine.js", "text/javascript"),
+          "/analytics.js": ("analytics.js", "text/javascript"), "/analytics_engine.js": ("analytics_engine.js", "text/javascript")}
 
 
 class MarketError(Exception):

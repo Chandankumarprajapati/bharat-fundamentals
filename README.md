@@ -24,6 +24,10 @@ The free public demo continues to work without a broker account. To obtain marke
 
 Optional private financial statements, shareholding, corporate actions, ratios, historical daily closing prices, user-selected stock screening and DCF price comparison. See [company research guide](docs/company-research.md). The official disclosure log works offline with manual entries.
 
+## Technical indicators and private portfolio
+
+Daily closing price analysis (SMA 20/50/100/200, EMA 20/50, RSI14, MACD), watchlists, manually maintained holdings, partial-coverage valuation and financial trend charts. Import daily price CSV offline or use authorized private market snapshots. See [technical and portfolio guide](docs/technical-portfolio.md).
+
 ## Input schema
 
 Use annual consolidated financials consistently (or standalone throughout), for comparable fiscal years. Monetary figures are INR crore; shares are crore shares. Leave missing figures blank; never use zero for an unknown figure. Capex is a positive cash outflow. Use actual outstanding share count at year-end, adjusted for corporate actions where appropriate. The EPS proxy is not statutory basic EPS (which uses weighted-average shares).

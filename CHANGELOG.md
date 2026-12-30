@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Technical analysis and portfolio tracking
+
+- SMA 20/50/100/200, EMA 20/50, RSI14 and MACD(12,26,9) with warm-up handling and daily close CSV input.
+- Private session-only watchlists and holdings, explicit manual vs provider price modes, partial pricing coverage, allocation and validated JSON workspace export/import.
+- Financial profitability and debt/cash/operating cash flow charts with missing-point gaps.
+
 ## 0.5.0 - Private market data and company research
 
 - Windows quick-start launcher, optional automatic browser opening, explicit offline mode and setup/troubleshooting guide.
