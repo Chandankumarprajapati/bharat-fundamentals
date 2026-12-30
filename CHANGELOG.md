@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - Reviewed annual-report evidence
+
+- Optional local PDF candidate scanner with one-based page and extracted-line references.
+- Explicit human approval and fiscal-year, basis, unit and value selection before dashboard import.
+- Unit normalization, duplicate detection and evidence preservation.
+- Python CLI tests, synthetic PDF integration test and CI coverage.
+
 ## 0.2.0 - Research evidence and scenarios
 
 - Signed revenue/profit chart supports losses, zero and missing values.
